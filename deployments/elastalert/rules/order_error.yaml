@@ -1,0 +1,95 @@
+name: "Order - Error Alert"
+type: frequency
+index: "anomaly-order-app-logs-*"
+is_enabled: true
+
+timestamp_field: "@timestamp"
+
+# Sipariş anomalilerini tespit et
+num_events: 5  # 5 dakika içinde 5'ten fazla sipariş
+timeframe:
+  minutes: 5
+
+filter:
+  - bool:
+      should:
+        - bool:
+            must:
+              - match:
+                  log.level: "INFO"
+              - match:
+                  log.logger_name: "com.burhan.anomalyorderapp.service.order.OrderServiceImpl"
+              - match_phrase:
+                  log.message: "Order created successfully"
+        - bool:
+            must:
+              - match:
+                  log.level: "ERROR"
+              - match:
+                  log.logger_name: "com.burhan.anomalyorderapp.service.order.OrderServiceImpl"
+
+alert:
+  - "email"
+
+email:
+  - "burhan.kvk58@gmail.com"
+
+email_format: html
+alert_text_type: alert_text_only
+
+alert_text: |
+  <html>
+  <body style="font-family: Arial, sans-serif; padding: 20px;">
+    <div style="max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #e74c3c;">🚨 Sipariş Sistemi Uyarısı</h2>
+      
+      <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0;">
+        <table style="width: 100%; border-collapse: collapse;">
+          <tr>
+            <td style="padding: 8px 0;"><strong>🕒 Zaman:</strong></td>
+            <td style="padding: 8px 0;">{}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0;"><strong>🔧 Servis:</strong></td>
+            <td style="padding: 8px 0;">{}</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0;"><strong>📊 Log Seviyesi:</strong></td>
+            <td style="padding: 8px 0;"><span style="color: #2c3e50;">{}</span></td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0;"><strong>🔄 Son 5 Dakikada İşlem Sayısı:</strong></td>
+            <td style="padding: 8px 0;"><span style="color: #e67e22; font-weight: bold;">{}</span></td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <h3 style="color: #2c3e50;">📝 Detaylar</h3>
+        <div style="background-color: #fff3f3; padding: 15px; border-radius: 5px; border-left: 4px solid #e74c3c;">
+          <p style="margin: 0; font-family: monospace; white-space: pre-wrap;">{}</p>
+        </div>
+      </div>
+
+      <div style="margin-top: 30px; font-size: 12px; color: #7f8c8d;">
+        Bu mail otomatik olarak gönderilmiştir. Lütfen yanıtlamayınız.
+      </div>
+    </div>
+  </body>
+  </html>
+
+alert_text_args:
+  - starttime
+  - log.service
+  - log.level
+  - num_matches
+  - log.message
+
+realert:
+  minutes: 5
+
+aggregation:
+  minutes: 5
+
+# HTML e-postanın üstünde düz metin tablo görünmesini istemiyorsanız
+# aşağıdaki summary_table_fields bölümünü boş bırakın veya tamamen kaldırın.

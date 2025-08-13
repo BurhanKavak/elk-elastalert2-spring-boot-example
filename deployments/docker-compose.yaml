@@ -1,0 +1,98 @@
+version: '3.8'
+
+services:
+  postgre:
+    container_name: order-app-postgre
+    image: postgres
+    restart: always
+    environment:
+      - POSTGRES_USER
+      - POSTGRES_PASSWORD
+      - POSTGRES_DB
+    ports:
+      - "5432:5432"
+    networks:
+      - order-app-network
+
+  pgadmin:
+    container_name: order-app-pgadmin
+    restart: always
+    image: dpage/pgadmin4
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: root
+    ports:
+      - "5050:80"
+    networks:
+      - order-app-network
+
+
+  elasticsearch:
+    image: elasticsearch:8.17.1
+    container_name: elasticsearch-order-app
+    restart: always
+    volumes:
+      - elastic_data:/usr/share/elasticsearch/data/
+    environment:
+      - xpack.security.enabled=false  # Disable security for local development
+      - ES_JAVA_OPTS=-Xmx256m -Xms256m
+      - discovery.type=single-node
+    ports:
+      - '9200:9200'
+    networks:
+      - order-app-network
+
+  logstash:
+    image: logstash:8.17.1
+    container_name: logstash-order-app
+    restart: always
+    volumes:
+      - ./logstash/:/logstash_dir
+    command: logstash -f /logstash_dir/pipeline/logstash.conf
+    depends_on:
+      - elasticsearch
+    ports:
+      - '5044:5044'
+    environment:
+      - LS_JAVA_OPTS=-Xmx256m -Xms256m
+    networks:
+      - order-app-network
+
+  kibana:
+    image: kibana:8.17.1
+    container_name: kibana-order-app
+    restart: always
+    ports:
+      - '5601:5601'
+    environment:
+      - ELASTICSEARCH_URL=http://elasticsearch:9200
+    depends_on:
+      - elasticsearch
+    networks:
+      - order-app-network
+
+  elastalert:
+    image: jertel/elastalert2
+    container_name: elastalert-order-app
+    environment:
+      - TZ = Europe/Istanbul
+    volumes:
+      - ./elastalert/config.yaml:/opt/elastalert/config.yaml
+      - ./elastalert/rules:/opt/elastalert/rules
+      - ./elastalert/smtp_auth.yaml:/opt/elastalert/smtp_auth.yaml
+    depends_on:
+      - elasticsearch
+    networks:
+      - order-app-network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+
+
+
+volumes:
+  elastic_data: {}
+
+networks:
+  order-app-network:
+    driver: bridge

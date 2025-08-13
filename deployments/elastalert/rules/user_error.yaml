@@ -1,0 +1,73 @@
+name: "User - Error Alert"
+type: frequency
+index: "anomaly-order-app-*"
+is_enabled: true
+
+timestamp_field: "@timestamp"
+
+num_events: 1
+timeframe:
+  minutes: 5
+
+filter:
+  - bool:
+      should:
+        - match:
+            level: "ERROR"
+        - match:
+            log.level: "ERROR"
+        - match:
+            logger: "com.burhan.anomalyorderapp.service.user"
+
+alert:
+  - "email"
+
+email:
+  - "burhan.kvk58@gmail.com"
+
+email_format: html
+alert_text_type: alert_text_only
+
+alert_text: |
+  <html>
+  <body style="font-family: Arial, sans-serif; padding: 20px;">
+    <div style="max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #e74c3c;">🚨 Güvenlik Uyarısı - Hata Bildirimi</h2>
+      
+      <div style="background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0;">
+        <p><strong>Zaman:</strong> %(starttime)s</p>
+        <p><strong>Servis:</strong> %(log.service)s</p>
+        <p><strong>Log Seviyesi:</strong> %(log.level)s</p>
+      </div>
+
+      <div style="margin-top: 20px;">
+        <h3 style="color: #2c3e50;">📝 Hata Detayı</h3>
+        <p style="background-color: #fff3f3; padding: 10px; border-left: 4px solid #e74c3c;">
+          %(log.message)s
+        </p>
+      </div>
+
+      <div style="margin-top: 30px; font-size: 12px; color: #7f8c8d;">
+        Bu mail otomatik olarak gönderilmiştir. Lütfen yanıtlamayınız.
+      </div>
+    </div>
+  </body>
+  </html>
+
+alert_text_args:
+  - starttime
+  - log.level
+  - log.service
+  - log.message
+
+realert:
+  minutes: 0
+
+aggregation:
+  minutes: 1
+
+summary_table_fields:
+  - log.level
+  - log.logger_name
+  - log.service
+
